@@ -13,7 +13,7 @@ export function AnalyticsPage() {
   const progressSeries = reports.map((report, index) => ({ week: `#${index + 1}`, score: report.analysis?.technical_relevance || 0 }))
 
   return (
-    <div>
+    <div className="analytics-page page-view">
       <TopNav title="Performance Analytics" subtitle="Visualize trend velocity and preparation consistency" />
 
       <div className="grid gap-4 xl:grid-cols-2">

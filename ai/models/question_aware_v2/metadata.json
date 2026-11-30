@@ -1,0 +1,61 @@
+{
+  "model_name": "nexora_question_aware_answer_evaluation",
+  "model_version": "2.0",
+  "dataset_path": "datasets\\nexora\\question_aware_v2\\data\\synthetic_answer_evaluations.csv",
+  "dataset_record_count": 19500,
+  "input_columns": [
+    "domain",
+    "topic",
+    "question",
+    "question_intent",
+    "candidate_answer",
+    "reference_answer",
+    "expected_concepts"
+  ],
+  "output_columns": [
+    "technical_correctness",
+    "concept_coverage",
+    "completeness",
+    "question_relevance",
+    "answer_structure",
+    "clarity",
+    "overall_score"
+  ],
+  "split_counts": {
+    "records": 19500,
+    "questions": 390,
+    "train_records": 13650,
+    "train_questions": 273,
+    "validation_records": 2900,
+    "validation_questions": 58,
+    "test_records": 2950,
+    "test_questions": 59
+  },
+  "selected_hyperparameters": {
+    "ridge_alpha": 0.1
+  },
+  "validation_scores_by_alpha": {
+    "0.1": 11.606986775768418,
+    "1.0": 11.868998252551325,
+    "10.0": 15.082324775934001,
+    "100.0": 21.00113396952349
+  },
+  "evaluation_date": "2026-11-26",
+  "dataset_is_synthetic": true,
+  "synthetic_data_limitation": "All dataset labels are synthetic and rule-assigned. Test metrics measure fit to synthetic generated labels, not verified real-world interview evaluation quality or human judgment.",
+  "feature_extraction": {
+    "analyzer": "word",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "max_features": 30000,
+    "sublinear_tf": true,
+    "strip_accents": "unicode",
+    "lowercase": true,
+    "input_format": "One labeled line per input field, in INPUT_COLUMNS order"
+  },
+  "python_version": "3.13.1 (tags/v3.13.1:0671451, Dec  3 2024, 19:06:28) [MSC v.1942 64 bit (AMD64)]",
+  "scikit_learn_version": "1.9.1",
+  "pandas_version": "3.0.6"
+}

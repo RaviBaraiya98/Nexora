@@ -9,7 +9,7 @@ import { usePageTitle } from '@/hooks/use-page-title'
 import { interviewService } from '@/services/interview-service'
 import { ArrowLeft, ArrowRight, Clock3, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 
 const ACTIVE_KEY = 'nexora.active-interview'
 const initialSetup = { company: '', role: '', jobDescription: '', difficulty: 'medium', durationMinutes: 30, questionCount: 10 }
@@ -18,7 +18,16 @@ function formatSeconds(value) { const seconds = Math.max(0, value); return `${St
 
 export function InterviewPage() {
   usePageTitle('Interview')
-  const [setup, setSetup] = useState(initialSetup)
+  const [searchParams] = useSearchParams()
+  const launchCompany = searchParams.get('company') || ''
+  const launchRole = searchParams.get('role') || ''
+  const launchTopics = searchParams.get('topics') || ''
+  const [setup, setSetup] = useState(() => ({
+    ...initialSetup,
+    company: launchCompany,
+    role: launchRole || (launchCompany ? 'Software Engineer' : ''),
+    jobDescription: launchTopics ? `Company-specific preparation topics: ${launchTopics}` : '',
+  }))
   const [session, setSession] = useState(null)
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState('')
@@ -28,10 +37,24 @@ export function InterviewPage() {
   const { interviewId } = useParams()
 
   useEffect(() => {
+    if (!interviewId && (launchCompany || launchRole || launchTopics)) {
+      setSession(null)
+      return
+    }
     const id = interviewId || localStorage.getItem(ACTIVE_KEY)
     if (!id) return
     interviewService.get(id).then((next) => { setSession(next); setIndex(next.interview.currentQuestionIndex || 0) }).catch(() => localStorage.removeItem(ACTIVE_KEY))
-  }, [interviewId])
+  }, [interviewId, launchCompany, launchRole, launchTopics])
+
+  useEffect(() => {
+    if (!launchCompany && !launchRole && !launchTopics) return
+    setSetup({
+      ...initialSetup,
+      company: launchCompany,
+      role: launchRole || 'Software Engineer',
+      jobDescription: launchTopics ? `Company-specific preparation topics: ${launchTopics}` : '',
+    })
+  }, [launchCompany, launchRole, launchTopics])
 
   useEffect(() => {
     if (!session?.interview?.startedAt || session.interview.status === 'completed') return undefined
@@ -62,7 +85,7 @@ export function InterviewPage() {
   async function submit() {
     if (!current || !answer.trim()) { setStatus('Write an answer before submitting.') ; return }
     setLoading(true); setStatus('Saving answer...')
-    try { const next = await interviewService.submitAnswer(session.interview._id, current._id, { answer: { type: 'text', text: answer }, startedAt: current.startedAt, submittedAt: new Date().toISOString() }); setSession(next); setIndex(next.interview.currentQuestionIndex || Math.min(index + 1, next.questions.length - 1)); setAnswer(''); setStatus(next.interview.status === 'completed' ? 'Interview completed.' : '') } catch (error) { setStatus(error.message) } finally { setLoading(false) }
+    try { const next = await interviewService.submitAnswer(session.interview._id, current._id, { question_id: current.questionId, answer: { type: 'text', text: answer }, startedAt: current.startedAt, submittedAt: new Date().toISOString() }); setSession(next); setIndex(next.interview.currentQuestionIndex || Math.min(index + 1, next.questions.length - 1)); setAnswer(''); setStatus(next.interview.status === 'completed' ? 'Interview completed.' : '') } catch (error) { setStatus(error.message) } finally { setLoading(false) }
   }
 
   if (!session) return <SetupView setup={setup} updateSetup={updateSetup} build={build} loading={loading} status={status} />
@@ -73,15 +96,15 @@ export function InterviewPage() {
 }
 
 function SetupView({ setup, updateSetup, build, loading, status }) {
-  return <div><TopNav title="Build an Interview" subtitle="Create a persistent session from Nexora's question knowledge base" /><Card className="max-w-3xl"><CardHeader><CardTitle>Interview setup</CardTitle></CardHeader><CardContent className="grid gap-5 md:grid-cols-2"><div><label className="eyebrow" htmlFor="company">Company</label><Input id="company" className="mt-2" value={setup.company} onChange={(event) => updateSetup('company', event.target.value)} placeholder="TCS or any company" /></div><div><label className="eyebrow" htmlFor="role">Role</label><Input id="role" className="mt-2" value={setup.role} onChange={(event) => updateSetup('role', event.target.value)} placeholder="Java Developer" /></div><div className="md:col-span-2"><label className="eyebrow" htmlFor="job-description">Job description <span className="normal-case tracking-normal">(optional)</span></label><Textarea id="job-description" className="mt-2" value={setup.jobDescription} onChange={(event) => updateSetup('jobDescription', event.target.value)} placeholder="Paste the role description to improve deterministic skill/topic matching." /></div><div><label className="eyebrow" htmlFor="difficulty">Difficulty</label><select id="difficulty" className="mt-2 h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground" value={setup.difficulty} onChange={(event) => updateSetup('difficulty', event.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div><div><label className="eyebrow" htmlFor="duration">Duration</label><select id="duration" className="mt-2 h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground" value={setup.durationMinutes} onChange={(event) => updateSetup('durationMinutes', Number(event.target.value))}><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></div><div><label className="eyebrow" htmlFor="question-count">Questions</label><select id="question-count" className="mt-2 h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground" value={setup.questionCount} onChange={(event) => updateSetup('questionCount', Number(event.target.value))}><option value="10">10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option></select></div><div className="flex items-end"><Button className="w-full" onClick={build} disabled={loading || !setup.company || !setup.role}><Play size={15} className="mr-2" />{loading ? 'Building...' : 'Build my interview'}</Button></div>{status ? <p className="md:col-span-2 text-xs text-muted-foreground">{status}</p> : null}</CardContent></Card></div>
+  return <div className="interview-page page-view"><TopNav title="Build an Interview" subtitle="Create a persistent session from Nexora's question knowledge base" /><Card className="interview-setup-card max-w-3xl"><CardHeader><CardTitle>Interview setup</CardTitle></CardHeader><CardContent className="grid gap-5 md:grid-cols-2"><div><label className="eyebrow" htmlFor="company">Company</label><Input id="company" className="mt-2" value={setup.company} onChange={(event) => updateSetup('company', event.target.value)} placeholder="TCS or any company" /></div><div><label className="eyebrow" htmlFor="role">Role</label><Input id="role" className="mt-2" value={setup.role} onChange={(event) => updateSetup('role', event.target.value)} placeholder="Java Developer" /></div><div className="md:col-span-2"><label className="eyebrow" htmlFor="job-description">Job description <span className="normal-case tracking-normal">(optional)</span></label><Textarea id="job-description" className="mt-2" value={setup.jobDescription} onChange={(event) => updateSetup('jobDescription', event.target.value)} placeholder="Paste the role description to improve deterministic skill/topic matching." /></div><div><label className="eyebrow" htmlFor="difficulty">Difficulty</label><select id="difficulty" className="mt-2 h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground" value={setup.difficulty} onChange={(event) => updateSetup('difficulty', event.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div><div><label className="eyebrow" htmlFor="duration">Duration</label><select id="duration" className="mt-2 h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground" value={setup.durationMinutes} onChange={(event) => updateSetup('durationMinutes', Number(event.target.value))}><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></div><div><label className="eyebrow" htmlFor="question-count">Questions</label><select id="question-count" className="mt-2 h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground" value={setup.questionCount} onChange={(event) => updateSetup('questionCount', Number(event.target.value))}><option value="10">10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option></select></div><div className="flex items-end"><Button className="w-full" onClick={build} disabled={loading || !setup.company || !setup.role}><Play size={15} className="mr-2" />{loading ? 'Building...' : 'Build my interview'}</Button></div>{status ? <p className="md:col-span-2 text-xs text-muted-foreground">{status}</p> : null}</CardContent></Card></div>
 }
 
 function BlueprintView({ session, start, loading, status }) {
-  return <div><TopNav title="Interview Blueprint" subtitle="Review the generated session before you begin" /><Card className="max-w-3xl"><CardHeader><CardTitle>{session.interview.companySnapshot.name} · {session.interview.roleSnapshot.name}</CardTitle></CardHeader><CardContent className="space-y-5"><div className="flex flex-wrap gap-2"><Badge>{session.interview.difficulty}</Badge><Badge>{session.interview.totalQuestions} questions</Badge><Badge>{session.interview.status}</Badge></div><p className="text-sm leading-6 text-muted-foreground">This session contains question snapshots from the current Nexora knowledge base. Internal reference answers and evaluation metadata are not shown during the interview.</p><div className="border border-border p-4"><p className="eyebrow">Question coverage</p><p className="mt-2 text-2xl font-data text-foreground">{session.questions.length} selected questions</p></div><Button onClick={start} disabled={loading}><Play size={15} className="mr-2" />{loading ? 'Starting...' : 'Start interview'}</Button>{status ? <p className="text-xs text-muted-foreground">{status}</p> : null}</CardContent></Card></div>
+  return <div className="interview-page page-view"><TopNav title="Interview Blueprint" subtitle="Review the generated session before you begin" /><Card className="max-w-3xl"><CardHeader><CardTitle>{session.interview.companySnapshot.name} · {session.interview.roleSnapshot.name}</CardTitle></CardHeader><CardContent className="space-y-5"><div className="flex flex-wrap gap-2"><Badge>{session.interview.difficulty}</Badge><Badge>{session.interview.totalQuestions} questions</Badge><Badge>{session.interview.status}</Badge></div><p className="text-sm leading-6 text-muted-foreground">This session contains question snapshots from the current Nexora knowledge base. Internal reference answers and evaluation metadata are not shown during the interview.</p><div className="border border-border p-4"><p className="eyebrow">Question coverage</p><p className="mt-2 text-2xl font-data text-foreground">{session.questions.length} selected questions</p></div><Button onClick={start} disabled={loading}><Play size={15} className="mr-2" />{loading ? 'Starting...' : 'Start interview'}</Button>{status ? <p className="text-xs text-muted-foreground">{status}</p> : null}</CardContent></Card></div>
 }
 
 function SessionView({ session, current, index, answer, setAnswer, progress, answered, elapsed, submit, loading, status, setIndex }) {
-  return <div><TopNav title="Mock Interview Workspace" subtitle={`${session.interview.companySnapshot.name} · ${session.interview.roleSnapshot.name}`} /><div className="grid gap-4 xl:grid-cols-[2fr_1fr]"><Card className="border-accent/30"><CardHeader><CardTitle>Question {index + 1} of {session.questions.length}</CardTitle></CardHeader><CardContent className="space-y-5"><div className="flex items-center justify-between border-b border-border pb-4"><Badge className="border-accent/30 bg-accent/10 text-accent">{current?.questionSnapshot?.type || 'technical'}</Badge><span className="font-data text-xs text-accent">{current?.questionSnapshot?.topic || current?.questionSnapshot?.skill || 'General technical'}</span></div><p className="border-l-2 border-accent bg-muted/40 p-4 font-display text-2xl leading-tight text-foreground">{current?.questionSnapshot?.text}</p><Textarea value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer..." disabled={current?.status === 'answered'} /><div className="flex items-center justify-between"><Button variant="outline" onClick={() => setIndex((value) => Math.max(0, value - 1))} disabled={index === 0}><ArrowLeft size={16} className="mr-2" />Previous</Button><Button onClick={submit} disabled={loading || current?.status === 'answered'}>{loading ? 'Saving...' : 'Submit answer'}<ArrowRight size={16} className="ml-2" /></Button></div>{status ? <p className="text-xs text-muted-foreground">{status}</p> : null}</CardContent></Card><Card><CardHeader><CardTitle>Session progress</CardTitle></CardHeader><CardContent className="space-y-5 text-sm text-muted-foreground"><div className="flex items-center gap-2 border border-border bg-muted/40 p-3 text-foreground"><Clock3 size={16} /><span>{formatSeconds(elapsed)}</span></div><div><div className="mb-2 flex justify-between"><span>Answered</span><span className="font-data text-foreground">{answered}/{session.questions.length}</span></div><Progress value={progress} /></div><div className="flex flex-wrap gap-1">{session.questions.map((question, questionIndex) => <button key={question._id} onClick={() => setIndex(questionIndex)} className={`h-7 w-7 border text-xs ${questionIndex === index ? 'border-accent text-accent' : question.status === 'answered' ? 'border-positive text-positive' : 'border-border text-muted-foreground'}`} aria-label={`Question ${questionIndex + 1}`}>{questionIndex + 1}</button>)}</div><p className="border-t border-border pt-4">Answers are saved on the server. Refreshing this page will restore this session.</p></CardContent></Card></div></div>
+  return <div className="interview-page page-view"><TopNav title="Mock Interview Workspace" subtitle={`${session.interview.companySnapshot.name} · ${session.interview.roleSnapshot.name}`} /><div className="grid gap-4 xl:grid-cols-[2fr_1fr]"><Card className="interview-question-card border-accent/30"><CardHeader><CardTitle>Question {index + 1} of {session.questions.length}</CardTitle></CardHeader><CardContent className="space-y-5"><div className="flex items-center justify-between border-b border-border pb-4"><Badge className="border-accent/30 bg-accent/10 text-accent">{current?.questionSnapshot?.type || 'technical'}</Badge><span className="font-data text-xs text-accent">{current?.questionSnapshot?.topic || current?.questionSnapshot?.skill || 'General technical'}</span></div><p className="border-l-2 border-accent bg-muted/40 p-4 font-display text-2xl leading-tight text-foreground">{current?.questionSnapshot?.text}</p><Textarea value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer..." disabled={current?.status === 'answered'} /><div className="flex items-center justify-between"><Button variant="outline" onClick={() => setIndex((value) => Math.max(0, value - 1))} disabled={index === 0}><ArrowLeft size={16} className="mr-2" />Previous</Button><Button onClick={submit} disabled={loading || current?.status === 'answered'}>{loading ? 'Saving...' : 'Submit answer'}<ArrowRight size={16} className="ml-2" /></Button></div>{status ? <p className="text-xs text-muted-foreground">{status}</p> : null}</CardContent></Card><Card><CardHeader><CardTitle>Session progress</CardTitle></CardHeader><CardContent className="space-y-5 text-sm text-muted-foreground"><div className="flex items-center gap-2 border border-border bg-muted/40 p-3 text-foreground"><Clock3 size={16} /><span>{formatSeconds(elapsed)}</span></div><div><div className="mb-2 flex justify-between"><span>Answered</span><span className="font-data text-foreground">{answered}/{session.questions.length}</span></div><Progress value={progress} /></div><div className="flex flex-wrap gap-1">{session.questions.map((question, questionIndex) => <button key={question._id} onClick={() => setIndex(questionIndex)} className={`h-7 w-7 border text-xs ${questionIndex === index ? 'border-accent text-accent' : question.status === 'answered' ? 'border-positive text-positive' : 'border-border text-muted-foreground'}`} aria-label={`Question ${questionIndex + 1}`}>{questionIndex + 1}</button>)}</div><p className="border-t border-border pt-4">Answers are saved on the server. Refreshing this page will restore this session.</p></CardContent></Card></div></div>
 }
 /* 
 function CompletionView({ session, reset }) {
@@ -109,7 +132,7 @@ function CompletionView({ session, reset }) {
   }[analysisStatus] || 'Your interview analysis is being prepared.'
 
   return (
-    <div>
+    <div className="interview-page page-view">
       <TopNav
         title="Interview Completed"
         subtitle="Your answers are saved and your analysis status is shown below"

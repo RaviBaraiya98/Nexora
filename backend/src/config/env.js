@@ -15,6 +15,10 @@ module.exports = {
   jwtRefreshSecret,
   nodeEnv,
   aiServiceUrl: process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
+  geminiResearchModel: process.env.GEMINI_RESEARCH_MODEL || 'gemini-3.1-flash-lite',
+  tavilyApiKey: process.env.TAVILY_API_KEY || '',
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',

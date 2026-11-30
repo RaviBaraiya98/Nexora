@@ -1,0 +1,123 @@
+{
+  "model_name": "nexora_question_aware_answer_evaluation",
+  "model_version": "2.0",
+  "evaluation_date": "2026-11-26",
+  "dataset_path": "datasets\\nexora\\question_aware_v2\\data\\synthetic_answer_evaluations.csv",
+  "dataset_is_synthetic": true,
+  "synthetic_data_limitation": "All dataset labels are synthetic and rule-assigned. Test metrics measure fit to synthetic generated labels, not verified real-world interview evaluation quality or human judgment.",
+  "score_range": [
+    0,
+    100
+  ],
+  "split_unit": "question_id",
+  "counts": {
+    "records": 19500,
+    "questions": 390,
+    "train_records": 13650,
+    "train_questions": 273,
+    "validation_records": 2900,
+    "validation_questions": 58,
+    "test_records": 2950,
+    "test_questions": 59
+  },
+  "validation_selection": {
+    "metric": "macro_mean_absolute_error",
+    "selected_alpha": 0.1,
+    "scores_by_alpha": {
+      "0.1": 11.606986775768418,
+      "1.0": 11.868998252551325,
+      "10.0": 15.082324775934001,
+      "100.0": 21.00113396952349
+    }
+  },
+  "test": {
+    "model": {
+      "per_target": {
+        "technical_correctness": {
+          "mae": 11.1194044457017,
+          "rmse": 14.474913565131088,
+          "r2": 0.7871010166698311
+        },
+        "concept_coverage": {
+          "mae": 12.895124955523277,
+          "rmse": 15.905854170442561,
+          "r2": 0.7372336491385025
+        },
+        "completeness": {
+          "mae": 11.596465760817384,
+          "rmse": 14.59752909375917,
+          "r2": 0.7691185984135576
+        },
+        "question_relevance": {
+          "mae": 13.353756640348253,
+          "rmse": 15.923198444952817,
+          "r2": 0.35986997702051915
+        },
+        "answer_structure": {
+          "mae": 10.772567525580879,
+          "rmse": 13.301970446389065,
+          "r2": 0.6758830742041335
+        },
+        "clarity": {
+          "mae": 11.584655523217037,
+          "rmse": 14.25651496686352,
+          "r2": 0.6391251893571319
+        },
+        "overall_score": {
+          "mae": 9.097273058561527,
+          "rmse": 11.473659499536595,
+          "r2": 0.8060929685855065
+        }
+      },
+      "macro_average": {
+        "mae": 11.488463987107151,
+        "rmse": 14.276234312439259,
+        "r2": 0.6820606390555974
+      }
+    },
+    "training_mean_baseline": {
+      "per_target": {
+        "technical_correctness": {
+          "mae": 27.94717750046564,
+          "rmse": 31.372136671686935,
+          "r2": -6.867933803511583e-05
+        },
+        "concept_coverage": {
+          "mae": 26.7287205811138,
+          "rmse": 31.126985717974847,
+          "r2": -0.006305600962767111
+        },
+        "completeness": {
+          "mae": 26.877238467746942,
+          "rmse": 30.380046194817066,
+          "r2": -1.6373776627665038e-05
+        },
+        "question_relevance": {
+          "mae": 16.4003463338921,
+          "rmse": 19.90519656781167,
+          "r2": -0.00032361823258098
+        },
+        "answer_structure": {
+          "mae": 20.31235457875458,
+          "rmse": 23.3651334539232,
+          "r2": -1.4473339631226878e-05
+        },
+        "clarity": {
+          "mae": 20.42898451604892,
+          "rmse": 23.73205977755103,
+          "r2": -1.5830050525966755e-06
+        },
+        "overall_score": {
+          "mae": 22.976175824175826,
+          "rmse": 26.06180739437065,
+          "r2": -0.00045763938958631734
+        }
+      },
+      "macro_average": {
+        "mae": 23.0958568288854,
+        "rmse": 26.563337968305056,
+        "r2": -0.0010268525777544304
+      }
+    }
+  }
+}

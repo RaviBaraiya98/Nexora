@@ -12,6 +12,11 @@ export const interviewService = {
   get(id) { return apiClient.get(`/interviews/${id}`, authOptions()) },
   list() { return apiClient.get('/interviews', authOptions()) },
   reports() { return apiClient.get('/interviews/reports', authOptions()) },
+  geminiFeedbackStatus(interviewId) {
+    return apiClient.get(`/interviews/reports/${interviewId}/gemini-feedback`, authOptions())
+  },
+  retryGeminiFeedback(interviewId) { return apiClient.post(`/interviews/reports/${interviewId}/gemini-feedback/retry`, {}, authOptions()) },
+  regenerateGeminiFeedback(interviewId) { return apiClient.post(`/interviews/reports/${interviewId}/gemini-feedback/regenerate`, {}, authOptions()) },
 }
 
 export async function uploadResume(file) {

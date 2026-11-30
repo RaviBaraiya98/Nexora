@@ -67,13 +67,13 @@ export function ProfilePage() {
     } catch (error) { setStatus(error.message) }
   }
 
-  if (loading) return <div className="space-y-5"><TopNav title="Professional Profile" subtitle="Loading your saved profile" /><div className="h-56 animate-pulse bg-muted/40" /></div>
+  if (loading) return <div className="profile-page page-view space-y-5"><TopNav title="Professional Profile" subtitle="Loading your saved profile" /><div className="h-56 animate-pulse bg-muted/40" /></div>
 
   const sections = profile.resumeData?.sections || {}
   const hasExtractedResume = Boolean(profile.resumeData?.rawText)
 
   return (
-    <div>
+    <div className="profile-page page-view">
       <TopNav title="Professional Profile" subtitle="Your saved preparation identity" />
       <div className="mb-6 flex flex-col justify-between gap-5 border-b border-border pb-6 md:flex-row md:items-end">
         <div><p className="eyebrow">Saved student evidence</p><h2 className="mt-4 font-display text-4xl text-foreground">{user?.name || 'Your profile'}</h2><p className="mt-2 text-sm text-muted-foreground">{user?.email}</p></div>

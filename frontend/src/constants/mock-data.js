@@ -28,15 +28,6 @@ export const recentInterviews = [
   { company: 'Razorpay', role: 'Full Stack Intern', score: 84, date: 'Jul 29, 2026' },
 ]
 
-export const targetCompanies = [
-  { name: 'Stripe', role: 'Software Engineer', rounds: 5, focus: 'API, System Design' },
-  { name: 'Notion', role: 'Frontend Engineer', rounds: 4, focus: 'React, UX thinking' },
-  { name: 'Vercel', role: 'Product Engineer', rounds: 4, focus: 'JS runtime, web perf' },
-  { name: 'Linear', role: 'Full Stack Engineer', rounds: 5, focus: 'Product sense, backend' },
-  { name: 'Anthropic', role: 'Software Engineer', rounds: 6, focus: 'Algorithms, ML basics' },
-  { name: 'Perplexity', role: 'Frontend Engineer', rounds: 5, focus: 'Search UX, architecture' },
-]
-
 export const recommendedTopics = ['Monotonic Stack', 'Caching Strategies', 'REST API Security', 'Rate Limiting', 'Concurrency Basics']
 
 export const upcomingInterviews = [

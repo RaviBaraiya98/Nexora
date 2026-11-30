@@ -4,7 +4,7 @@ import { NavLink } from 'react-router-dom'
 
 export function SidebarNav() {
   return (
-    <nav className="space-y-2">
+    <nav aria-label="Main navigation" className="sidebar-nav space-y-1.5">
       {appNavItems.map((item) => {
         const Icon = item.icon
         return (
@@ -13,9 +13,9 @@ export function SidebarNav() {
             to={item.to}
             className={({ isActive }) =>
               cn(
-                'group flex items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-sm transition-all duration-200',
+                'group flex items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm transition-all duration-200',
                 isActive
-                  ? 'border-border bg-muted/70 text-foreground'
+                  ? 'sidebar-link-active border-border bg-muted/70 text-foreground'
                   : 'text-muted-foreground hover:border-border/70 hover:bg-muted/50 hover:text-foreground',
               )
             }

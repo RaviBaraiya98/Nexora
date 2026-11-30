@@ -17,7 +17,9 @@ async function request(path, options = {}, canRefresh = true) {
   }
   if (!response.ok) {
     const detail = Array.isArray(payload.details) ? payload.details.map((item) => `${item.path?.join('.') || 'field'}: ${item.message}`).join('; ') : ''
-    throw new Error(detail ? `${payload.error || 'Request failed'} - ${detail}` : (payload.error || 'Request failed'))
+    const error = new Error(detail ? `${payload.error || 'Request failed'} - ${detail}` : (payload.error || 'Request failed'))
+    error.status = response.status
+    throw error
   }
   return payload
 }

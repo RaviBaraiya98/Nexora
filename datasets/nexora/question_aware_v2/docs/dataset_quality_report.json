@@ -1,0 +1,48 @@
+{
+  "dataset_name": "Nexora Question-Aware Answer Evaluation Dataset v2",
+  "version": "2.0",
+  "generated_on": "2026-11-26",
+  "question_count": 390,
+  "answer_record_count": 19500,
+  "concept_count": 78,
+  "domain_count": 11,
+  "answers_per_question": 50,
+  "split_strategy": "group split by question_id; no question appears in more than one split",
+  "question_split_counts": {
+    "train": 273,
+    "validation": 58,
+    "test": 59
+  },
+  "answer_split_counts": {
+    "validation": 2900,
+    "train": 13650,
+    "test": 2950
+  },
+  "synthetic_label_warning": "Every candidate answer and label is synthetic/rule-assigned. Scores are not human ground truth and must not be reported as real-world model accuracy.",
+  "intended_use": [
+    "Validate CSV schema and data pipelines",
+    "Prototype question-aware feature extraction and report integration",
+    "Test training/evaluation code paths and grouped split logic",
+    "Create a seed pool for human review and correction"
+  ],
+  "not_valid_for": [
+    "Claiming production-grade answer evaluation",
+    "Claiming real student answer performance",
+    "Unbiased final model validation",
+    "Replacing human-labelled benchmark data"
+  ],
+  "known_limitations": [
+    "Synthetic responses are generated from structured templates and controlled omission/misconception patterns.",
+    "The rule-assigned scores are correlated with the generator's construction rules.",
+    "References are concise seed knowledge summaries and require subject-matter review before high-stakes use.",
+    "English-only; not representative of code-switching, spelling variation, or diverse student language."
+  ],
+  "recommended_modeling": [
+    "Use the question and answer together; derive reference-grounded concept evidence.",
+    "Do not train only on overall_score; retain dimension labels and compare simple baselines.",
+    "Use grouped question split for unseen-question testing.",
+    "Keep the existing answer_quality_v2 model separate and unchanged.",
+    "Before trusting predictions, replace or supplement synthetic labels with independently human-rated examples."
+  ],
+  "validation": "PASS"
+}

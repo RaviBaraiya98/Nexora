@@ -1,7 +1,7 @@
 import { cn } from '@/utils/cn'
 
 export function Card({ className, ...props }) {
-  return <div className={cn('rounded-2xl border border-border/70 bg-card/80 backdrop-blur-xl', className)} {...props} />
+  return <div className={cn('ui-card rounded-2xl border border-border/70 bg-card/85 backdrop-blur-xl', className)} {...props} />
 }
 
 export function CardHeader({ className, ...props }) {

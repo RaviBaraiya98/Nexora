@@ -39,6 +39,10 @@ export const appRouter = createBrowserRouter([
         lazy: () => import('@/pages/Companies').then((module) => ({ Component: module.CompaniesPage })),
       },
       {
+        path: `${ROUTE_PATHS.COMPANIES}/:companySlug`,
+        lazy: () => import('@/pages/Companies/company-preparation').then((module) => ({ Component: module.CompanyPreparationPage })),
+      },
+      {
         path: ROUTE_PATHS.INTERVIEW,
         lazy: () => import('@/pages/Interview').then((module) => ({ Component: module.InterviewPage })),
       },

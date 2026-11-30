@@ -1,0 +1,2 @@
+﻿source_id,source_type,description,external_dataset_used,human_annotation,license_note,limitations
+SRC_SYNTH_001,original_synthetic_generation,"Question formulations, candidate answers, and rubric labels generated for Nexora from the curated seed knowledge bank included in this package.",No,No,No third-party dataset records included; review any downstream use of generated text under the terms of the tools used to create it.,Synthetic content and rule-assigned labels; not human ground truth.

@@ -36,7 +36,7 @@ export function RegisterPage() {
   return (
     <div className="mx-auto flex min-h-[80vh] max-w-6xl items-center px-4 pb-16 lg:px-8">
       <div className="grid w-full max-w-5xl gap-12 lg:grid-cols-[1fr_0.75fr] lg:items-center">
-      <div className="hidden lg:block"><p className="eyebrow">Nexora / first signal</p><h1 className="mt-5 max-w-xl font-display text-6xl leading-none text-foreground">Start with one honest interview.</h1><p className="mt-6 max-w-md text-sm leading-7 text-muted-foreground">Nexora turns your answer into a clearer preparation path. Begin with a profile, choose a target, and let the evidence guide the next step.</p></div>
+      <div className="auth-aside hidden p-6 lg:block"><p className="eyebrow">Nexora / first signal</p><h1 className="mt-5 max-w-xl font-display text-6xl leading-none text-foreground">Start with one honest interview.</h1><p className="mt-6 max-w-md text-sm leading-7 text-muted-foreground">Nexora turns your answer into a clearer preparation path. Begin with a profile, choose a target, and let the evidence guide the next step.</p></div>
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="w-full">
       <Card className="mx-auto w-full max-w-md">
         <CardHeader>
@@ -45,18 +45,18 @@ export function RegisterPage() {
         <CardContent>
           <form className="space-y-4" onSubmit={form.handleSubmit(handleRegister)}>
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Full name</label>
-              <Input placeholder="Alex Morgan" {...form.register('name')} />
+              <label htmlFor="register-name" className="text-sm text-muted-foreground">Full name</label>
+              <Input id="register-name" autoComplete="name" placeholder="Alex Morgan" {...form.register('name')} />
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Email</label>
-              <Input placeholder="name@university.edu" {...form.register('email')} />
+              <label htmlFor="register-email" className="text-sm text-muted-foreground">Email</label>
+              <Input id="register-email" type="email" autoComplete="email" placeholder="name@university.edu" {...form.register('email')} />
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-muted-foreground">Password</label>
-              <Input type="password" placeholder="Create a password" {...form.register('password')} />
+              <label htmlFor="register-password" className="text-sm text-muted-foreground">Password</label>
+              <Input id="register-password" type="password" autoComplete="new-password" placeholder="Create a password" {...form.register('password')} />
             </div>
-            {error ? <p className="text-xs text-accent">{error}</p> : null}
+            {error ? <p role="alert" className="text-xs text-accent">{error}</p> : null}
             <Button className="w-full" disabled={submitting}>{submitting ? 'Creating workspace...' : 'Create Account'}</Button>
             <p className="text-xs text-muted-foreground">
               Already have an account? <Link to={ROUTE_PATHS.LOGIN} className="text-accent">Sign in</Link>

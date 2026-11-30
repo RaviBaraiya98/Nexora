@@ -3,7 +3,10 @@ import logging
 import re
 
 from .model_predictor import predict_answer_quality
-from .schemas import AnalyzeRequest, AnalysisResponse
+from .question_aware_predictor import predict_question_aware_answer
+from .question_context import CONTEXT_COLUMNS, lookup_exact_question_context
+from .question_context_validation import validate_generated_context
+from .schemas import AnalyzeRequest, AnalysisResponse, Model2Evaluation
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +142,36 @@ def unique(items):
     return list(dict.fromkeys(items))
 
 
+def _valid_supplied_context(
+    context: dict[str, object] | None,
+) -> dict[str, str] | None:
+    if not isinstance(context, dict):
+        return None
+
+    values = {field: context.get(field) for field in CONTEXT_COLUMNS}
+    if not all(
+        isinstance(value, str) and value.strip()
+        for value in values.values()
+    ):
+        return None
+    return {field: value.strip() for field, value in values.items()}
+
+
+def _model2_input(
+    request: AnalyzeRequest,
+    context: dict[str, str],
+) -> dict[str, str]:
+    return {
+        "domain": context["domain"],
+        "topic": context["topic"],
+        "question": request.question.strip(),
+        "question_intent": context["question_intent"],
+        "candidate_answer": request.answer.strip(),
+        "reference_answer": context["reference_answer"],
+        "expected_concepts": context["expected_concepts"],
+    }
+
+
 def deterministic_analysis(request: AnalyzeRequest) -> AnalysisResponse:
     question = request.question.strip()
     answer = request.answer.strip()
@@ -159,9 +192,13 @@ def deterministic_analysis(request: AnalyzeRequest) -> AnalysisResponse:
                 missing.append(label)
 
         coverage = round(100 * len(detected) / len(topic["concepts"]))
-        recommendations = [
-            topic["recommendations"][0 if missing else 1]
-        ] if topic["recommendations"] else []
+        if missing and topic["recommendations"]:
+            recommendation = topic["recommendations"][0]
+            recommendations = [
+                f"{recommendation}; focus on {', '.join(missing[:2])}."
+            ]
+        elif topic["recommendations"]:
+            recommendations = [topic["recommendations"][1]]
 
         # This is a heuristic based on topic-concept overlap, not a
         # trained or validated measure of true technical correctness.
@@ -173,12 +210,8 @@ def deterministic_analysis(request: AnalyzeRequest) -> AnalysisResponse:
         coverage = 0
         relevance = 0
         source = "deterministic-unknown-topic"
-        missing = [
-            "Expected concepts could not be identified automatically for this question"
-        ]
-        recommendations = [
-            "Review this answer against the question's expected answer or reference rubric"
-        ]
+        missing = []
+        recommendations = []
 
     sentence_count = len([part for part in re.split(r"[.!?]+", answer) if part.strip()])
     has_explanation = any(
@@ -203,30 +236,31 @@ def deterministic_analysis(request: AnalyzeRequest) -> AnalysisResponse:
     strengths = []
     weaknesses = []
 
-    if word_count >= 12:
-        strengths.append("Provides a developed response")
-    else:
-        weaknesses.append("Add more explanation and technical detail")
+    if topic:
+        if detected:
+            strengths.append(f"Addresses: {', '.join(detected[:3])}.")
+        if has_explanation:
+            focus = detected[0] if detected else topic["name"]
+            strengths.append(f"Uses explanatory wording about {focus}.")
+        if has_comparison:
+            strengths.append(f"Compares concepts related to {topic['name']}.")
 
-    if has_explanation:
-        strengths.append("Includes explanatory reasoning")
-    else:
-        weaknesses.append("Explain why the stated differences or properties matter")
-
-    if has_comparison:
-        strengths.append("Uses comparative reasoning")
-
-    if topic and detected:
-        strengths.append("Addresses recognized concepts for this question")
-
-    if topic and missing:
-        weaknesses.append("Some expected topic concepts were not detected")
-
-    if not strengths:
-        strengths.append("Answer was received and analyzed")
-
-    if not weaknesses:
-        weaknesses.append("Check the answer against edge cases and a reference rubric")
+        if word_count < 12:
+            focus = missing[0] if missing else topic["name"]
+            weaknesses.append(f"Add detail explaining {focus}.")
+        if missing:
+            weaknesses.append(
+                f"Expected concepts not detected: {', '.join(missing[:3])}."
+            )
+        if not has_explanation:
+            focus = missing[0] if missing else topic["name"]
+            weaknesses.append(
+                f"Explain why {focus} matters to {topic['name']}."
+            )
+        if not weaknesses:
+            weaknesses.append(
+                f"Test {topic['name']} with a concrete example."
+            )
 
     return AnalysisResponse(
         technical_relevance=relevance,
@@ -254,6 +288,106 @@ async def analyze_answer(request: AnalyzeRequest) -> AnalysisResponse:
         logger.warning("Experimental ML prediction unavailable: %s", error)
         score = None
 
+    model2_evaluation = Model2Evaluation()
+    context = _valid_supplied_context(request.question_context)
+    context_source = request.question_context_source or (
+        "question_record" if context else None
+    )
+    context_status = request.question_context_status
+    context_failure_reason = request.question_context_reason
+    if request.question_context is not None and context is None:
+        context_failure_reason = context_failure_reason or (
+            "generated_context_incomplete"
+            if request.question_context_source in {
+                "configured_provider",
+                "gemini_generated",
+            }
+            else "reference_context_invalid"
+        )
+
+    if context and context_source in {
+        "approved_question_context",
+        "configured_provider",
+        "gemini_generated",
+    }:
+        if not request.question_id or not request.question_context_question_id:
+            context = None
+            context_failure_reason = "context_identity_missing"
+        elif request.question_id != request.question_context_question_id:
+            context = None
+            context_failure_reason = "context_identity_mismatch"
+
+    if context and context_source in {"configured_provider", "gemini_generated"}:
+        if context_status != "generated_unreviewed":
+            context = None
+            context_failure_reason = "generated_context_status_invalid"
+    if context and context_source == "approved_question_context":
+        if context_status != "approved":
+            context = None
+            context_failure_reason = "approved_context_status_invalid"
+
+    if context and context_source in {"configured_provider", "gemini_generated"}:
+        generated_context = {
+            **context,
+            "expected_concepts": context["expected_concepts"],
+        }
+        context_failure_reason = validate_generated_context(
+            request.question,
+            generated_context,
+        )
+        if context_failure_reason:
+            context = None
+
+    try:
+        if context is None:
+            exact_context = lookup_exact_question_context(request.question)
+            if exact_context is not None:
+                context = exact_context
+                context_source = "exact_question_knowledge"
+                context_status = "dataset_unreviewed"
+                context_failure_reason = None
+    except Exception:
+        logger.exception("Question reference context lookup failed")
+        model2_evaluation = Model2Evaluation(
+            status="unavailable",
+            reason="reference_context_lookup_failed",
+        )
+
+    if model2_evaluation.reason is None:
+        if context is None:
+            model2_evaluation = Model2Evaluation(
+                status="unavailable",
+                reason=context_failure_reason or "reference_context_unavailable",
+            )
+        else:
+            try:
+                scores = predict_question_aware_answer(
+                    _model2_input(request, context)
+                )
+                model2_evaluation = Model2Evaluation(
+                    status="available",
+                    context_source=context_source,
+                    context_status=context_status,
+                    scores=scores,
+                )
+            except FileNotFoundError:
+                logger.warning("Question-aware model artifact is unavailable")
+                model2_evaluation = Model2Evaluation(
+                    status="unavailable",
+                    reason="model_artifact_unavailable",
+                )
+            except Exception:
+                logger.exception("Question-aware evaluation failed; omitting Model 2 scores")
+                model2_evaluation = Model2Evaluation(
+                    status="unavailable",
+                    reason="model_inference_failed",
+                )
+
     return result.model_copy(
-        update={"predicted_answer_quality_score": score}
+        update={
+            "question_id": request.question_id,
+            "predicted_answer_quality_score": score,
+            "model1_status": "available" if score is not None else "unavailable",
+            "model2_evaluation": model2_evaluation,
+        }
     )
